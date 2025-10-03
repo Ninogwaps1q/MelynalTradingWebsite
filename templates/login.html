@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-form">
+    <h2>Login</h2>
+    <form method="POST" action="{{ url_for('login') }}">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required placeholder="Enter your username">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn">Log In</button>
+    </form>
+    <p>Don't have an account? <a href="{{ url_for('register') }}">Register here</a>.</p>
+</div>
+
+<footer>
+    <div class="container">
+        <p>Thank you for visiting our website. We are committed to providing you with exceptional service and quality content. For inquiries or feedback, please contact our support team.</p>
+        <p>© 2025 Melyñal Trading. All rights reserved. ™</p>
+    </div>
+</footer>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Your Order History</h2>
+
+{% if orders %}
+<table style="width: 100%; border-collapse: collapse;">
+    <thead>
+        <tr style="background-color: #d11d61; color: white;">
+            <th style="padding: 10px; text-align: left;">Order ID</th>
+            <th style="padding: 10px; text-align: left;">Product</th>
+            <th style="padding: 10px; text-align: center;">Quantity</th>
+            <th style="padding: 10px; text-align: right;">Total Price</th>
+            <th style="padding: 10px; text-align: center;">Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+        <tr style="border-bottom: 1px solid #ccc;">
+            <td style="padding: 10px;">#{{ order.order_id }}</td>
+            <td style="padding: 10px;">
+                <img src="{{ url_for('static', filename='uploads/' + (order.image or 'default.jpg')) }}" alt="{{ order.product_name }}" style="width: 30px; height: 30px; object-fit: cover; vertical-align: middle; margin-right: 10px;">
+                {{ order.product_name }}
+            </td>
+            <td style="padding: 10px; text-align: center;">{{ order.quantity }}</td>
+            <td style="padding: 10px; text-align: right;">₱{{ '%.2f' | format(order.total_price) }}</td>
+            <td style="padding: 10px; text-align: center;">{{ order.order_date }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>You have not placed any orders yet.</p>
+{% endif %}
+
+<footer style="padding: 200px 0;">
+    <div class="container">
+        <p>Thank you for visiting our website. We are committed to providing you with exceptional service and quality content. For inquiries or feedback, please contact our support team.</p>
+        <p>© 2025 Melyñal Trading. All rights reserved. ™</p>
+    </div>
+</footer>
+
+{% endblock %}
