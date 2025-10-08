@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- About Section -->
+<section style="margin: 40px auto; max-width: 900px; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <img src="{{ url_for('static', filename='images/image6.jpg') }}" 
+             alt="Melyñal Logo" 
+             style="width: 80px; border-radius: 50%; margin-bottom: 10px;">
+        <h1 style="color: #d11d61; font-size: 2rem; margin: 10px 0;">
+            About Melyñal Trading
+        </h1>
+        <p style="font-size: 16px; color: #666;">
+            Your Glow, Our Commitment 💖
+        </p>
+    </div>
+
+    <div style="font-size: 17px; color: #333; line-height: 1.7;">
+        <p>
+            <span style="color: #d11d61; font-weight: bold;">Melyñal Trading</span> 
+            is a trusted name in the Philippine beauty and skincare industry, offering high-quality and affordable products designed for everyday self-care. With a focus on natural ingredients and proven formulations, we provide effective skincare solutions that cater to the diverse needs of Filipinos.
+        </p>
+
+        <p>
+            Founded by <span style="color: #d11d61; font-weight: bold;">Manilyn Cavalida</span> in 2015, 
+            Melyñal Trading started as a small online business. Her passion for skincare was inspired by her own struggle with skin issues, driving her to create effective beauty products. Through dedication and hard work, the brand rapidly grew, gaining popularity through social media and word-of-mouth recommendations.
+        </p>
+
+        <p>
+            Today, Melyñal Trading offers a wide range of products, including 
+            <span style="color: #d11d61; font-weight: bold;">facial sets</span>, 
+            <span style="color: #d11d61; font-weight: bold;">body scrubs</span>, 
+            <span style="color: #d11d61; font-weight: bold;">whitening lotions</span>, and 
+            <span style="color: #d11d61; font-weight: bold;">deodorants</span>. 
+            The company continues to expand nationwide, making quality skincare accessible to everyone.
+        </p>
+
+        <p>
+            Committed to customer satisfaction and innovation, Melyñal Trading strives to empower individuals by enhancing their beauty and boosting their confidence through reliable and affordable skincare products.
+        </p>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <p style="font-weight: bold; color: #444;">
+                Melyñal Trading – Your Glow, Our Commitment!
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}

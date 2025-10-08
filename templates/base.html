@@ -8,29 +8,38 @@
 </head>
 <body>
     <header>
-    <h3 class="logo">
-        <a href="{{ url_for('index') }}">
-            <img src="{{ url_for('static', filename='images/image6.jpg') }}" alt="Melynal Logo">
-            Melynal Trading
-        </a>
-    </h3>
-    <nav>
-        <ul>
-            {% if g.user %}
-                {% if g.is_admin %}
-                <li><a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a></li>
+        <div class="logo">
+            <a href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='images/image6.jpg') }}" alt="Melynal Logo">
+                Melynal Trading
+            </a>
+        </div>
+
+        <nav>
+            <ul>
+                {% if g.user %}
+                    {% if g.is_admin %}
+                        <li><a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a></li>
+                        <li><a href="{{ url_for('index') }}">Home</a></li>
+                        <li><a href="{{ url_for('logout') }}">Logout ({{ g.user.username }})</a></li>
+                    {% else %}
+                        <li><a href="{{ url_for('index') }}">Home</a></li>
+                        <li><a href="{{ url_for('cart') }}">Cart</a></li>
+                        <li><a href="{{ url_for('order_history') }}">Orders</a></li>
+                        <li><a href="{{ url_for('contact') }}">Contact</a></li>
+                        <li><a href="{{ url_for('profile') }}">Profile</a></li>
+                        <li><a href="{{ url_for('logout') }}">Logout ({{ g.user.username }})</a></li>
+                    {% endif %}
+                {% else %}
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+                    <li><a href="{{ url_for('about') }}">About</a></li>
+                    <li><a href="{{ url_for('login') }}">Login</a></li>
+                    <li><a href="{{ url_for('register') }}">Register</a></li>
                 {% endif %}
-                <li><a href="{{ url_for('index') }}">Home</a></li>
-                <li><a href="{{ url_for('cart') }}">Cart</a></li>
-                <li><a href="{{ url_for('order_history') }}">Orders</a></li>
-                <li><a href="{{ url_for('logout') }}">Logout ({{ g.user.username }})</a></li>
-            {% else %}
-                <li><a href="{{ url_for('index') }}">Home</a></li>
-                <li><a href="{{ url_for('login') }}">Login</a></li>
-                <li><a href="{{ url_for('register') }}">Register</a></li>
-            {% endif %}
-        </ul>
-    </nav>
+            </ul>
+        </nav>
+
+        <button id="theme-toggle">🌙</button>
     </header>
 
     <div class="container">
@@ -44,7 +53,97 @@
             {% endif %}
         {% endwith %}
 
-        {% block content %}{% endblock %}
+        {% block content %}
+        <section class="hero" style="margin-bottom: 30px;">
+            <div class="container">
+                <h2 style="font-size: 2rem; color: var(--primary-color); font-weight: bold; margin-bottom: 10px;">
+                    🛍️ Cosmetics Products
+                </h2>
+
+                <form method="GET" action="{{ url_for('index') }}">
+                    <input type="text" name="search" placeholder="Search products..." 
+                           value="{{ search_query }}"
+                           style="padding: 10px 15px; border: 1px solid var(--border-color); border-radius: 4px; width: 300px; outline: none; font-size: 14px;">
+                    <button type="submit" 
+                            style="background-color: var(--primary-color); color: var(--button-text); border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer;">
+                        Search
+                    </button>
+                    {% if search_query %}
+                    <a href="{{ url_for('index') }}" 
+                       style="background-color: #999; color: white; padding: 10px 20px; border-radius: 4px; text-decoration: none;">
+                        Clear
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+        </section>
+
+        <section class="products-section" style="padding: 20px 0;">
+            <div class="container" 
+                 style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px;">
+                {% for product in products %}
+                 <div class="product-card" 
+                     style="background-color: var(--card-bg); border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden; transition: all 0.3s ease;">
+                    <a href="{{ url_for('product_detail', product_id=product.product_id) }}" 
+                       style="text-decoration: none; color: inherit;">
+                        <div class="product-image" 
+                             style="width: 100%; height: 200px; overflow: hidden; background: #fafafa;">
+                            <img src="{{ url_for('static', filename='uploads/' + (product.image or 'default.jpg')) }}"
+                                 alt="{{ product.product_name }}"
+                                 style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
+                        </div>
+                        <div class="product-info" style="padding: 10px;">
+                            <h3 style="font-size: 14px; color: var(--text-color); text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">
+                                {{ product.product_name }}
+                            </h3>
+                            <p class="price" style="color: var(--primary-color); font-weight: bold; font-size: 15px; margin: 4px 0;">
+                                ₱{{ '%.2f' | format(product.price) }}
+                            </p>
+                            <p style="font-size: 12px; color: #888;">Stock: {{ product.stock }}</p>
+                        </div>
+                    </a>
+
+                    {% if g.user and not g.is_admin %}
+                        <div class="product-actions" 
+                             style="padding: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                            {% if product.stock > 0 %}
+                                <form method="POST" action="{{ url_for('add_to_cart', product_id=product.product_id) }}" style="margin: 0;">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" 
+                                            style="background-color: var(--primary-color); color: white; border: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                                        🛒 Cart
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ url_for('buy_now', product_id=product.product_id) }}" style="margin: 0;">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit"
+                                            style="background-color: #ff5722; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                                        💳 Buy
+                                    </button>
+                                </form>
+                            {% else %}
+                                <button disabled
+                                        style="background-color: #ccc; color: white; border: none; padding: 6px 10px; border-radius: 4px; width: 100%; font-size: 12px;">
+                                    Out of Stock
+                                </button>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p style="grid-column: 1 / -1; text-align: center;">No products found.</p>
+                {% endfor %}
+            </div>
+        </section>
+        {% endblock %}
     </div>
+
+    <footer>
+        <p>Thank you for visiting our store! For inquiries, please contact our support team.</p>
+        <p>© 2025 Melyñal Trading. All rights reserved. ™</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

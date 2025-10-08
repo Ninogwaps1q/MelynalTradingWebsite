@@ -32,11 +32,12 @@ def close_connection(exception):
         db.close()
 
 def init_db():
-    """Initializes the database schema."""
+    """Initializes the database schema and ensures all columns exist."""
     with app.app_context():
         db = get_db()
         cursor = db.cursor()
-        # Users Table
+
+        # --- USERS TABLE ---
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS Users (
                 user_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,10 +47,20 @@ def init_db():
                 username TEXT UNIQUE NOT NULL,
                 email TEXT UNIQUE NOT NULL,
                 password TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'customer' -- 'admin' or 'customer'
+                role TEXT NOT NULL DEFAULT 'customer'
             );
         ''')
-        # Products Table
+
+        existing_columns = [col['name'] for col in db.execute("PRAGMA table_info(Users);").fetchall()]
+        if 'profile_image' not in existing_columns:
+            try:
+                cursor.execute("ALTER TABLE Users ADD COLUMN profile_image TEXT DEFAULT 'default_profile.jpg';")
+                db.commit()
+                print("✅ Added 'profile_image' column to Users table.")
+            except sqlite3.OperationalError as e:
+                print(f"⚠️ Could not add profile_image column: {e}")
+
+        # --- PRODUCTS TABLE ---
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS Products (
                 product_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,7 +71,8 @@ def init_db():
                 image TEXT
             );
         ''')
-        # Orders Table
+
+        # --- ORDERS TABLE ---
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS Orders (
                 order_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,20 +86,18 @@ def init_db():
             );
         ''')
 
-        # Insert a default Admin user (password: adminpass) if not exists
+        # --- DEFAULT ADMIN USER ---
         try:
-            # CORRECT IMPLEMENTATION: HASHING THE PASSWORD
             hashed_password = generate_password_hash('adminpass')
-            # FIX: Ensure 7 columns and 7 placeholders are used in the SQL statement
-            cursor.execute(
-                "INSERT INTO Users (firstname, lastname, contact, username, email, password, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                ('Nino jay', 'Manabat', '09265827981', 'admin', 'admin@melynal.com', hashed_password, 'admin')
-            )
+            cursor.execute('''
+                INSERT INTO Users (firstname, lastname, contact, username, email, password, role, profile_image)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ''', ('Nino jay', 'Manabat', '09265827981', 'admin', 'admin@melynal.com', hashed_password, 'admin', 'default_profile.jpg'))
             db.commit()
             print("Default admin user created.")
         except sqlite3.IntegrityError:
             print("Default admin user already exists.")
-        
+
         db.commit()
 
 # --- Auth Decorators ---
@@ -270,6 +280,82 @@ def cart():
                 
     return render_template('cart.html', cart_products=products, total_cart_price=total_cart_price)
 
+
+@app.route('/contact', methods=['GET', 'POST'])
+def contact():
+    """Contact / Customer Support Page."""
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip()
+        subject = request.form.get('subject', '').strip()
+        message = request.form.get('message', '').strip()
+        error = None
+
+        if not name or not email or not subject or not message:
+            error = "All fields are required."
+        elif '@' not in email:
+            error = "Please enter a valid email address."
+
+        if error is None:
+            try:
+                # Here you could store the message in the database
+                # or send it via email. For now, we'll just flash a message.
+                flash("Your message has been sent! We'll get back to you soon.", "success")
+                return redirect(url_for('contact'))
+            except Exception as e:
+                flash(f"An error occurred: {e}", "danger")
+        else:
+            flash(error, "danger")
+
+    return render_template('contact.html')
+
+@app.route("/buy_now/<int:product_id>", methods=["POST"])
+@login_required
+def buy_now(product_id):
+    """Instantly buys one product (Buy Now)."""
+    db = get_db()
+    cursor = db.cursor()
+
+    # Fetch product details
+    product = cursor.execute("SELECT * FROM Products WHERE product_id = ?", (product_id,)).fetchone()
+
+    if not product:
+        flash("Product not found.", "danger")
+        return redirect(url_for("index"))
+
+    if product["stock"] <= 0:
+        flash("Sorry, this product is out of stock.", "danger")
+        return redirect(url_for("index"))
+
+    user_id = session["user_id"]
+    order_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    quantity = 1
+    total_price = product["price"] * quantity
+
+    try:
+        # 1️⃣ Insert the order
+        cursor.execute("""
+            INSERT INTO Orders (user_id, product_id, quantity, total_price, order_date)
+            VALUES (?, ?, ?, ?, ?)
+        """, (user_id, product_id, quantity, total_price, order_date))
+
+        # 2️⃣ Update product stock
+        new_stock = product["stock"] - quantity
+        cursor.execute("UPDATE Products SET stock = ? WHERE product_id = ?", (new_stock, product_id))
+
+        db.commit()
+        flash(f"You successfully bought {product['product_name']} for ₱{product['price']:.2f}.", "success")
+        return redirect(url_for("order_history"))
+    except Exception as e:
+        db.rollback()
+        flash(f"Error processing purchase: {e}", "danger")
+        return redirect(url_for("index"))
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
 @app.route('/add_to_cart/<int:product_id>', methods=['POST'])
 @login_required
 def add_to_cart(product_id):
@@ -410,6 +496,82 @@ def order_history():
     
     return render_template('order_history.html', orders=orders)
 
+@app.route('/profile')
+@login_required
+def profile():
+    """Display logged-in user's profile info."""
+    db = get_db()
+    user = db.execute('SELECT * FROM Users WHERE user_id = ?', (session['user_id'],)).fetchone()
+    if user is None:
+        flash("User not found.", "danger")
+        return redirect(url_for('index'))
+    return render_template('profile.html', user=user)
+
+@app.route('/edit_profile', methods=['GET', 'POST'])
+@login_required
+def edit_profile():
+    """Allow user to update their profile info, including photo."""
+    db = get_db()
+    user = db.execute('SELECT * FROM Users WHERE user_id = ?', (session['user_id'],)).fetchone()
+    
+    if user is None:
+        flash("User not found.", "danger")
+        return redirect(url_for('index'))
+
+    if request.method == 'POST':
+        firstname = request.form['firstname']
+        lastname = request.form['lastname']
+        contact = request.form['contact']
+        email = request.form['email']
+        password = request.form.get('password', '').strip()
+        image_file = request.files.get('profile_image')
+        error = None
+        current_image = user['profile_image'] if 'profile_image' in user.keys() else 'default_profile.jpg'
+
+        if not firstname or not lastname or not contact or not email:
+            error = "All fields (except password) are required."
+
+        # ✅ Handle image upload
+        if image_file and allowed_file(image_file.filename):
+            filename = secure_filename(image_file.filename)
+            filename = f"{datetime.now().strftime('%Y%m%d%H%M%S')}_{filename}"
+            image_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            image_file.save(image_path)
+            
+            # delete old image if not default
+            if current_image and current_image != 'default_profile.jpg':
+                try:
+                    os.remove(os.path.join(app.config['UPLOAD_FOLDER'], current_image))
+                except OSError:
+                    pass
+            current_image = filename
+        elif image_file and image_file.filename != '':
+            error = 'Invalid image file type. Allowed: png, jpg, jpeg, gif.'
+
+        if error is None:
+            try:
+                if password:
+                    hashed_password = generate_password_hash(password)
+                    db.execute('''
+                        UPDATE Users 
+                        SET firstname=?, lastname=?, contact=?, email=?, password=?, profile_image=?
+                        WHERE user_id=?
+                    ''', (firstname, lastname, contact, email, hashed_password, current_image, session['user_id']))
+                else:
+                    db.execute('''
+                        UPDATE Users 
+                        SET firstname=?, lastname=?, contact=?, email=?, profile_image=?
+                        WHERE user_id=?
+                    ''', (firstname, lastname, contact, email, current_image, session['user_id']))
+                db.commit()
+                flash("Profile updated successfully.", "success")
+                return redirect(url_for('profile'))
+            except sqlite3.IntegrityError:
+                flash("That email is already in use.", "danger")
+            except Exception as e:
+                flash(f"Error updating profile: {e}", "danger")
+
+    return render_template('edit_profile.html', user=user)
 
 # --- Admin Features ---
 

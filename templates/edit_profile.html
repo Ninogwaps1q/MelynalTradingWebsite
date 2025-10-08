@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width: 600px; margin: 40px auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+    <h2 style="color: #d11d61; text-align: center; margin-bottom: 20px;">✏️ Edit Profile</h2>
+
+    <!-- ✅ Must include enctype for file upload -->
+    <form method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 15px;">
+
+        <!-- Current Profile Image Preview -->
+        <div style="text-align: center;">
+            <img src="{{ url_for('static', filename='uploads/' + (user.profile_image or 'default_profile.jpg')) }}"
+                 alt="Profile Image"
+                 style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 2px solid #ddd;">
+        </div>
+
+        <label>Change Profile Picture:</label>
+        <input type="file" name="profile_image" accept="image/*" 
+               style="padding: 8px; border: 1px solid #ccc; border-radius: 6px;">
+
+        <label>First Name:</label>
+        <input type="text" name="firstname" value="{{ user.firstname }}" required style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+
+        <label>Last Name:</label>
+        <input type="text" name="lastname" value="{{ user.lastname }}" required style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+
+        <label>Contact:</label>
+        <input type="text" name="contact" value="{{ user.contact }}" required style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+
+        <label>Email:</label>
+        <input type="email" name="email" value="{{ user.email }}" required style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+
+        <label>New Password (optional):</label>
+        <input type="password" name="password" placeholder="Leave blank to keep current" style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+
+        <button type="submit" 
+                style="background-color: #d11d61; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+            💾 Save Changes
+        </button>
+
+        <a href="{{ url_for('profile') }}" 
+           style="text-align: center; margin-top: 10px; color: #555; text-decoration: none;">← Back to Profile</a>
+    </form>
+</div>
+{% endblock %}
